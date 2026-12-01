@@ -16,11 +16,51 @@
 
 ## تقسیم کار اعضای گروه
 
-| عضو گروه | نقش و مسئولیت اصلی | شرح وظایف و خروجی‌ها |
-| :--- | :--- | :--- |
-| **سینا** | معماری کد، شبیه‌سازی و تحلیل تکینگی | • راه‌اندازی مخزن GitHub و مدیریت کامیت‌های تدریجی<br>• پیاده‌سازی شبیه‌سازی گرافیکی و انیمیشن ربات (`simulator.py`, `main.py`)<br>• استخراج ماتریس ژاکوبین، تشخیص نقاط تکینگی و نمایش بصری آن‌ها (`singularity.py`)<br>• ضبط ویدیوی ۳ دقیقه‌ای عملکرد شبیه‌سازی |
-| **عارف** | ریاضیات سینماتیک و الگوریتم فضای کاری | • استخراج معادلات Loop-Closure و پیاده‌سازی توابع FK و IK (`kinematics.py`)<br>• پیاده‌سازی الگوریتم محاسبه و ترسیم فضای کاری پیوسته (`workspace.py`)<br>• مستندسازی بخش ریاضیات، فلوچارت‌ها و نمودارها در گزارش نهایی |
-| **ساره** | مقاله علمی، ارائه و تحلیل مفهومی | • مطالعه و خلاصه‌سازی مقاله *Singularity Analysis in Closed-Loop Mechanisms*<br>• آماده‌سازی فایل ارائه (اسلایدها) برای دفاع کلاسی<br>• تدوین بخش مقدمه، تحلیل نتایج و تست نهایی کدها |
+<table dir="rtl">
+  <thead>
+    <tr>
+      <th dir="rtl" align="right">عضو گروه</th>
+      <th dir="rtl" align="right">نقش و مسئولیت اصلی</th>
+      <th dir="rtl" align="right">شرح وظایف و خروجی‌ها</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td dir="rtl" align="right"><strong>سینا</strong></td>
+      <td dir="rtl" align="right">معماری کد، شبیه‌سازی و تحلیل تکینگی</td>
+      <td dir="rtl" align="right">
+        <ul dir="rtl">
+          <li>راه‌اندازی مخزن GitHub و مدیریت کامیت‌های تدریجی</li>
+          <li>پیاده‌سازی شبیه‌سازی گرافیکی و انیمیشن ربات (<code dir="ltr">simulator.py</code>، <code dir="ltr">main.py</code>)</li>
+          <li>استخراج ماتریس ژاکوبین، تشخیص نقاط تکینگی و نمایش بصری آن‌ها (<code dir="ltr">singularity.py</code>)</li>
+          <li>ضبط ویدیوی ۳ دقیقه‌ای عملکرد شبیه‌سازی</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <td dir="rtl" align="right"><strong>عارف</strong></td>
+      <td dir="rtl" align="right">ریاضیات سینماتیک و الگوریتم فضای کاری</td>
+      <td dir="rtl" align="right">
+        <ul dir="rtl">
+          <li>استخراج معادلات Loop-Closure و پیاده‌سازی توابع FK و IK (<code dir="ltr">kinematics.py</code>)</li>
+          <li>پیاده‌سازی الگوریتم محاسبه و ترسیم فضای کاری پیوسته (<code dir="ltr">workspace.py</code>)</li>
+          <li>مستندسازی بخش ریاضیات، فلوچارت‌ها و نمودارها در گزارش نهایی</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <td dir="rtl" align="right"><strong>ساره</strong></td>
+      <td dir="rtl" align="right">مقاله علمی، ارائه و تحلیل مفهومی</td>
+      <td dir="rtl" align="right">
+        <ul dir="rtl">
+          <li>مطالعه و خلاصه‌سازی مقاله <em>Singularity Analysis in Closed-Loop Mechanisms</em></li>
+          <li>آماده‌سازی فایل ارائه (اسلایدها) برای دفاع کلاسی</li>
+          <li>تدوین بخش مقدمه، تحلیل نتایج و تست نهایی کدها</li>
+        </ul>
+      </td>
+    </tr>
+  </tbody>
+</table>
 
 ---
 
