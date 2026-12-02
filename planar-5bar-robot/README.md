@@ -2,6 +2,10 @@
 
 پروژه پایانی درس **اصول رباتیک** (مبتنی بر کتاب *Modern Robotics* نوشته Kevin M. Lynch و Frank C. Park) — دانشگاه فسا
 
+<p align="center">
+  <img src="../Gemini_Generated_Image_5388fk5388fk5388.jpg" alt="شماتیک هندسی و مدل سه‌بعدی ربات موازی ۵ میله‌ای صفحه‌ای (Planar 5-Bar Linkage)" width="750" />
+</p>
+
 ---
 
 ## معرفی پروژه
