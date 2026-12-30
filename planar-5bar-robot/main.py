@@ -59,8 +59,8 @@ def main() -> None:
     cfg = DEFAULT_CONFIG
 
     if args.no_gui:
-        import matplotlib
-        matplotlib.use("Agg")
+        from src.workspace import ensure_non_interactive_backend
+        ensure_non_interactive_backend()
 
     from src.simulator import (
         launch_interactive_simulator,

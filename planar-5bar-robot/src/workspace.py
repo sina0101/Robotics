@@ -190,7 +190,7 @@ def plot_workspace(
     ax_main.set_xlabel("X", fontsize=10, color="#1e293b")
     ax_main.set_ylabel("Y", fontsize=10, color="#1e293b")
     ax_main.set_title("Reachable Workspace & Singularity Loci", fontsize=11.5, fontweight="bold", color="#0f172a", pad=10)
-    ax_main.legend(loc="upper right", fontsize=8.5, framealpha=0.92)
+    ax_main.legend(loc="lower right", fontsize=8.0, framealpha=0.92)
 
     # ۴ پنل سمت راست: تفکیک حالت‌های کاری Mf1..Mf4 با رنگ علامت det(A)
     mode_titles = {
