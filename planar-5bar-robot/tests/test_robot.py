@@ -170,6 +170,21 @@ class TestPlanarFiveBarRobot(unittest.TestCase):
         self.assertEqual(sa_iii.singularity_type, SingularityType.TYPE_III)
         self.assertEqual(sa_iii.aspect_signature, ("0", "0", "0"))
 
+    def test_parallel_locus_symmetric_equal_distal_links(self) -> None:
+        sym_cfg = RobotConfig.symmetric(L0=8.0, L1=6.0, L2=5.0)
+        locus = sample_parallel_singularity_locus(sym_cfg, num_theta=36)
+        self.assertGreater(len(locus), 0)
+        # نقطه انطباق C == D باید دقیقاً در فاصله L2=5 از P باشد
+        proj = 4.0
+        h = math.sqrt(sym_cfg.L1 ** 2 - proj ** 2)
+        m_pts = [(proj, h), (proj, -h)]
+        on_folded_circle = sum(
+            1
+            for px, py in locus
+            if any(abs(math.hypot(px - mx, py - my) - sym_cfg.L2) < 1e-6 for mx, my in m_pts)
+        )
+        self.assertGreater(on_folded_circle, 0)
+
     def test_workspace_summary(self) -> None:
         data = compute_workspace(DEFAULT_CONFIG, resolution=30, joint_resolution=25)
         self.assertGreater(len(data.all_points), 50)

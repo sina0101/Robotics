@@ -340,4 +340,26 @@ def sample_parallel_singularity_locus(
                 py = cy + scale * (dy - cy)
                 points.append((px, py))
 
+    # حالت خاص متقارن (L2 == L4): تکینگی تا‌شده هنگام انطباق دو مفصل میانی (C == D)
+    # در این حالت P روی دایره‌ای به مرکز تقاطع (A, L1) و (B, L3) و شعاع L2 قرار می‌گیرد.
+    if diff <= config.geom_tol:
+        l0, l1, l3_val = config.L0, config.L1, config.L3
+        if abs(l1 - l3_val) - config.geom_tol <= l0 <= l1 + l3_val + config.geom_tol:
+            proj = (l1 ** 2 - l3_val ** 2 + l0 ** 2) / (2.0 * l0)
+            h_sq = l1 ** 2 - proj ** 2
+            if h_sq >= -config.geom_tol:
+                h = math.sqrt(max(0.0, h_sq))
+                m_candidates = [(proj, 0.0)] if h <= config.geom_tol else [(proj, h), (proj, -h)]
+                for mx, my in m_candidates:
+                    t1_m = normalize_angle(math.atan2(my, mx))
+                    t2_m = normalize_angle(math.atan2(my, mx - l0))
+                    if check_limits and (
+                        not config.is_theta1_within_limits(t1_m)
+                        or not config.is_theta2_within_limits(t2_m)
+                    ):
+                        continue
+                    for k in range(num_theta):
+                        phi = -math.pi + (2.0 * math.pi * k) / num_theta
+                        points.append((mx + l2 * math.cos(phi), my + l2 * math.sin(phi)))
+
     return points
