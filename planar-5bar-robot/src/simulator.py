@@ -296,9 +296,9 @@ def save_singularity_states_snapshot(
         fontsize=13,
         fontweight="bold",
         color="#0f172a",
-        y=1.01,
+        y=0.98,
     )
-    plt.tight_layout()
+    plt.tight_layout(rect=[0.0, 0.0, 1.0, 0.93])
     fig.savefig(out_path, dpi=180, bbox_inches="tight", facecolor=fig.get_facecolor())
     plt.close(fig)
     return out_path
@@ -530,6 +530,10 @@ def launch_interactive_simulator(
     def _on_click(event: Any) -> None:
         if event.inaxes is not ax or event.xdata is None or event.ydata is None:
             return
+        if state_holder["playing"]:
+            state_holder["playing"] = False
+            b_play.label.set_text("Play")
+            timer.stop()
         tx, ty = float(event.xdata), float(event.ydata)
         s1, s2 = wm_signs[state_holder["working_mode"]]
         sol = inverse_kinematics(tx, ty, sigma1=s1, sigma2=s2, config=config)
