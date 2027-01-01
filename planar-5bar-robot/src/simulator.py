@@ -33,6 +33,7 @@ from .singularity import (
     sample_serial_singularity_circles,
 )
 from .workspace import WorkspaceData
+from .planner import PathEvaluation, plan_singularity_free_path, plan_straight_path
 
 COLOR_NORMAL_PROX = "#2563eb"
 COLOR_NORMAL_DIST = "#0ea5e9"
@@ -298,7 +299,7 @@ def save_singularity_states_snapshot(
         color="#0f172a",
         y=0.98,
     )
-    plt.tight_layout(rect=[0.0, 0.0, 1.0, 0.93])
+    fig.subplots_adjust(top=0.86, left=0.06, right=0.97, bottom=0.10)
     fig.savefig(out_path, dpi=180, bbox_inches="tight", facecolor=fig.get_facecolor())
     plt.close(fig)
     return out_path
@@ -418,6 +419,119 @@ def save_animation_gif(
     anim.save(out_path, writer=PillowWriter(fps=fps))
     plt.close(fig)
     return out_path
+
+
+def save_path_planning_comparison(
+    config: RobotConfig = DEFAULT_CONFIG,
+    workspace_data: WorkspaceData | None = None,
+    save_path: Path | str | None = None,
+    start: Point2D = (2.0, 10.0),
+    goal: Point2D = (8.5, 3.5),
+    working_mode: str = "Mf4",
+    margin: float = 0.06,
+    grid_resolution: int = 60,
+) -> tuple[Path, PathEvaluation, PathEvaluation | None]:
+    """ترسیم مقایسه مسیر مستقیم (خطرناک) با مسیر عاری از تکینگی A* درون یک Aspect.
+
+    خروجی شامل دو پنل است:
+    - چپ: ناحیه موازی (Aspect) حالت کاری منتخب همراه با هر دو مسیر روی صفحه XY
+    - راست: مقایسه عددی حاشیه |det(A)| نرمال‌شده و کمینه |B_ii| در طول مسیر
+    """
+    from matplotlib.gridspec import GridSpec
+    import matplotlib.pyplot as plt
+
+    out_path = Path(save_path) if save_path is not None else config.output_dir / "path_planning_comparison.png"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+
+    straight = plan_straight_path(start, goal, working_mode=working_mode, config=config, num_samples=90, margin=margin)
+    planned = plan_singularity_free_path(
+        start, goal, working_mode=working_mode, config=config, grid_resolution=grid_resolution, margin=margin
+    )
+
+    fig = plt.figure(figsize=(13.2, 6.2), facecolor="#f8fafc")
+    gs = GridSpec(2, 2, figure=fig, width_ratios=[1.35, 1.0], wspace=0.25, hspace=0.36)
+    ax_map = fig.add_subplot(gs[:, 0])
+    ax_deta = fig.add_subplot(gs[0, 1])
+    ax_ser = fig.add_subplot(gs[1, 1])
+
+    # پس‌زمینه ناحیه موازی حالت کاری منتخب
+    ax_map.set_facecolor("#ffffff")
+    if workspace_data is not None:
+        pts = workspace_data.by_working_mode[working_mode]
+        signs = workspace_data.det_a_signs[working_mode]
+        if pts.size > 0:
+            ax_map.scatter(pts[signs > 0, 0], pts[signs > 0, 1], s=4.0, color="#bbf7d0", alpha=0.75, edgecolors="none", label="det(A) > 0")
+            ax_map.scatter(pts[signs < 0, 0], pts[signs < 0, 1], s=4.0, color="#fed7aa", alpha=0.75, edgecolors="none", label="det(A) < 0")
+    _draw_background(ax_map, config, workspace_data=None)
+
+    # رسم مسیر مستقیم (مبنای مقایسه) و نقاط خطرناک آن
+    st_arr = np.array(straight.points, dtype=float)
+    ax_map.plot(st_arr[:, 0], st_arr[:, 1], linestyle="--", linewidth=2.2, color="#dc2626", zorder=5, label="Naive straight path")
+    if straight.danger_indices:
+        d_pts = st_arr[straight.danger_indices]
+        ax_map.scatter(d_pts[:, 0], d_pts[:, 1], s=26, color="#991b1b", marker="x", linewidths=1.3, zorder=6, label="Danger zone points")
+
+    # رسم مسیر ایمن A* درون یک Aspect
+    if planned is not None:
+        pl_arr = np.array(planned.points, dtype=float)
+        ax_map.plot(pl_arr[:, 0], pl_arr[:, 1], linewidth=2.8, color="#059669", zorder=6, label="A* singularity-free path")
+
+    # نقاط شروع و هدف
+    ax_map.scatter([start[0]], [start[1]], s=95, color="#2563eb", edgecolors="#ffffff", linewidths=1.5, zorder=8)
+    ax_map.scatter([goal[0]], [goal[1]], s=95, color="#7c3aed", edgecolors="#ffffff", linewidths=1.5, zorder=8)
+    ax_map.annotate("Start", xy=start, xytext=(start[0] - 1.8, start[1] + 0.65), fontsize=9, fontweight="bold", color="#1e3a8a")
+    ax_map.annotate("Goal", xy=goal, xytext=(goal[0] + 0.45, goal[1] + 0.35), fontsize=9, fontweight="bold", color="#5b21b6")
+
+    ax_map.set_xlim(-3.5, config.L0 + 5.5)
+    ax_map.set_ylim(-2.5, 13.0)
+    ax_map.set_title(f"Working Mode {working_mode} — Safe Detour vs. Straight Line", fontsize=11, fontweight="bold", color="#0f172a", pad=8)
+    ax_map.set_xlabel("X", fontsize=9.5)
+    ax_map.set_ylabel("Y", fontsize=9.5)
+    ax_map.legend(loc="upper right", fontsize=7.6, framealpha=0.92)
+
+    # نمودار بالا راست: مقایسه |det(A)| نرمال‌شده
+    t_st = np.linspace(0.0, 1.0, len(straight.points))
+    st_deta = np.array([0.0 if a is None else abs(a.det_a_norm) for a in straight.analyses])
+    st_ser = np.array([0.0 if a is None else min(abs(a.b11_norm), abs(a.b22_norm)) for a in straight.analyses])
+
+    ax_deta.set_facecolor("#ffffff")
+    ax_deta.axhspan(0.0, margin, color="#fecaca", alpha=0.6, label=f"Danger band (≤ {margin:.2f})")
+    ax_deta.plot(t_st, st_deta, "--", color="#dc2626", linewidth=1.8, label="Straight path")
+    if planned is not None:
+        t_pl = np.linspace(0.0, 1.0, len(planned.points))
+        pl_deta = np.array([0.0 if a is None else abs(a.det_a_norm) for a in planned.analyses])
+        pl_ser = np.array([0.0 if a is None else min(abs(a.b11_norm), abs(a.b22_norm)) for a in planned.analyses])
+        ax_deta.plot(t_pl, pl_deta, color="#059669", linewidth=2.2, label="A* safe path")
+    ax_deta.set_ylim(0.0, 1.05)
+    ax_deta.set_ylabel("|sin(θ4 - θ3)|", fontsize=9)
+    ax_deta.set_title("Parallel Singularity Margin  |det(A)| / (L2·L4)", fontsize=9.8, fontweight="bold")
+    ax_deta.grid(True, linestyle=":", alpha=0.55)
+    ax_deta.legend(loc="upper right", fontsize=7.6, framealpha=0.92)
+
+    # نمودار پایین راست: مقایسه کمینه |B_ii| نرمال‌شده
+    ax_ser.set_facecolor("#ffffff")
+    ax_ser.axhspan(0.0, margin, color="#fde68a", alpha=0.6, label=f"Danger band (≤ {margin:.2f})")
+    ax_ser.plot(t_st, st_ser, "--", color="#dc2626", linewidth=1.8, label="Straight path")
+    if planned is not None:
+        ax_ser.plot(t_pl, pl_ser, color="#059669", linewidth=2.2, label="A* safe path")
+    ax_ser.set_ylim(0.0, 1.05)
+    ax_ser.set_xlabel("Normalized path progress (0 → 1)", fontsize=9)
+    ax_ser.set_ylabel("min(|B11|, |B22|)", fontsize=9)
+    ax_ser.set_title("Serial Singularity Margin  min(|sin(θ3-θ1)|, |sin(θ4-θ2)|)", fontsize=9.8, fontweight="bold")
+    ax_ser.grid(True, linestyle=":", alpha=0.55)
+    ax_ser.legend(loc="upper right", fontsize=7.6, framealpha=0.92)
+
+    fig.suptitle(
+        "Singularity-Free Path Planning Comparison (Chablat & Wenger Aspect Safety)",
+        fontsize=12.8,
+        fontweight="bold",
+        color="#0f172a",
+        y=0.98,
+    )
+    fig.subplots_adjust(top=0.86, left=0.06, right=0.97, bottom=0.10)
+    fig.savefig(out_path, dpi=180, bbox_inches="tight", facecolor=fig.get_facecolor())
+    plt.close(fig)
+    return out_path, straight, planned
 
 
 def launch_interactive_simulator(

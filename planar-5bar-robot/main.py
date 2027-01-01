@@ -1,16 +1,18 @@
-"""نقطه ورود اصلی پروژه ربات موازی ۵ میله‌ای صفحه‌ای (نسخه کامل گرافیکی).
+"""نقطه ورود اصلی پروژه ربات موازی ۵ میله‌ای صفحه‌ای (نسخه کامل ۱۰۰٪).
 
-امکانات:
-- بارگذاری پارامترهای هندسی مطابق مقاله مرجع Chablat & Wenger (2007)
-- محاسبه و چاپ نتایج FK، IK، بستار حلقه و تحلیل ژاکوبین/تکینگی
-- تولید و ذخیره نمودار فضای کاری (outputs/workspace_analysis.png)
-- تولید و ذخیره تصویر مقایسه وضعیت‌های تکینگی (outputs/simulation_snapshot.png)
-- تولید و ذخیره انیمیشن زنده با داشبورد تلمتری (outputs/simulation_animation.gif)
-- اجرای پنجره گرافیکی تعاملی Matplotlib (مگر با فلگ --no-gui)
+مراحل اجرای برنامه:
+۱. بارگذاری پیکربندی هندسی (مقاله مرجع Chablat & Wenger 2007 یا مدل متقارن شماتیک)
+۲. حل و نمایش نتایج سینماتیک مستقیم (FK)، معکوس (IK) و تحلیل ژاکوبین/تکینگی
+۳. محاسبه فضای کاری و ذخیره نمودارهای فضای کار و فضای مفصل در پوشه outputs/
+۴. مقایسه مسیر مستقیم (عبور از تکینگی) با مسیر ایمن A* درون یک ناحیه موازی (Aspect)
+۵. ذخیره تصویر سه‌پنله مقایسه وضعیت‌های تکینگی و انیمیشن GIF با داشبورد تلمتری
+۶. باز کردن پنجره گرافیکی تعاملی Matplotlib (مگر با فلگ --no-gui)
 
-نحوه اجرا:
-    python main.py           # تولید خروجی‌ها + باز کردن پنجره تعاملی
-    python main.py --no-gui  # فقط تولید و ذخیره فایل‌های تصویری در outputs/
+نمونه اجرا:
+    python main.py                       # اجرای کامل همراه با پنجره تعاملی
+    python main.py --no-gui              # تولید تمام نمودارها بدون باز کردن پنجره
+    python main.py --config symmetric    # اجرا روی مدل متقارن شماتیک (L0=9, L1=6, L2=6)
+    python main.py --skip-gif            # اجرای سریع‌تر بدون تولید فایل GIF
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ import math
 
 from src import (
     DEFAULT_CONFIG,
+    RobotConfig,
     analyze_singularity,
     forward_kinematics_all,
     inverse_kinematics_all,
@@ -28,12 +31,27 @@ from src import (
 
 
 def _deg(rad: float) -> float:
+    """تبدیل زاویه از رادیان به درجه برای خوانایی بیشتر خروجی ترمینال."""
     return math.degrees(rad)
 
 
+def _select_config(preset: str) -> RobotConfig:
+    """انتخاب پیکربندی هندسی بر اساس آرگومان خط فرمان."""
+    if preset == "symmetric":
+        return RobotConfig.symmetric(L0=9.0, L1=6.0, L2=6.0)
+    return DEFAULT_CONFIG
+
+
 def parse_args() -> argparse.Namespace:
+    """تعریف و تجزیه آرگومان‌های خط فرمان."""
     parser = argparse.ArgumentParser(
-        description="Planar 5-Bar Linkage Kinematics, Workspace & Singularity Simulator"
+        description="Planar 5-Bar Linkage Kinematics, Workspace, Singularity & Path Planning"
+    )
+    parser.add_argument(
+        "--config",
+        choices=("paper", "symmetric"),
+        default="paper",
+        help="Geometry preset: 'paper' (L0=9,L1=8,L2=5,L3=5,L4=8) or 'symmetric' (L0=9,L1=6,L2=6).",
     )
     parser.add_argument(
         "--no-gui",
@@ -55,9 +73,11 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
+    """هماهنگ‌سازی تمام ماژول‌های تحلیل، برنامه‌ریزی مسیر و بصری‌سازی ربات."""
     args = parse_args()
-    cfg = DEFAULT_CONFIG
+    cfg = _select_config(args.config)
 
+    # در حالت بدون رابط گرافیکی، قبل از ایمپورت pyplot بک‌اند غیرتعاملی Agg تنظیم می‌شود
     if args.no_gui:
         from src.workspace import ensure_non_interactive_backend
         ensure_non_interactive_backend()
@@ -65,6 +85,7 @@ def main() -> None:
     from src.simulator import (
         launch_interactive_simulator,
         save_animation_gif,
+        save_path_planning_comparison,
         save_singularity_states_snapshot,
     )
     from src.workspace import (
@@ -74,13 +95,10 @@ def main() -> None:
         summarize_aspects,
     )
 
-    print("=== Planar 5-Bar Linkage | Full Graphical Suite ===")
-    print(
-        f"Geometry (Chablat & Wenger 2007): "
-        f"L0={cfg.L0}, L1={cfg.L1}, L2={cfg.L2}, L3={cfg.L3}, L4={cfg.L4}"
-    )
+    print(f"=== Planar 5-Bar Linkage | Full Suite (config={args.config}) ===")
+    print(f"Geometry: L0={cfg.L0}, L1={cfg.L1}, L2={cfg.L2}, L3={cfg.L3}, L4={cfg.L4}")
 
-    # 1) تحلیل FK و تکینگی
+    # ۱) تست سینماتیک مستقیم (FK) و تحلیل لحظه‌ای ژاکوبین و تکینگی
     theta1_deg, theta2_deg = 100.0, 75.0
     fk_solutions = forward_kinematics_all(math.radians(theta1_deg), math.radians(theta2_deg), cfg)
     print(f"\n[FK + Singularity] theta1={theta1_deg:.1f} deg, theta2={theta2_deg:.1f} deg")
@@ -94,7 +112,7 @@ def main() -> None:
             f"aspect={sa.aspect_signature}, type={sa.singularity_type.value}"
         )
 
-    # 2) تحلیل IK در ۴ حالت کاری
+    # ۲) تست سینماتیک معکوس (IK) در چهار حالت کاری Mf1..Mf4
     target_x, target_y = 4.5, 8.0
     ik_solutions = inverse_kinematics_all(target_x, target_y, cfg)
     print(f"\n[IK + Working Modes] P=({target_x:.2f}, {target_y:.2f})")
@@ -105,7 +123,7 @@ def main() -> None:
             f"theta2={_deg(sol.theta2):.2f} deg, aspect={sa.aspect_signature}"
         )
 
-    # 3) محاسبه و ترسیم فضای کاری و فضای مفصل (شکل‌های ۹ تا ۱۲ مقاله)
+    # ۳) محاسبه و رسم فضای کاری دکارتی و فضای مفصل (شکل‌های ۹ تا ۱۲ مقاله)
     print(f"\n[Workspace] Computing workspace grid ({args.resolution}x{args.resolution})...")
     ws_data = compute_workspace(cfg, resolution=args.resolution)
     ws_path = cfg.output_dir / "workspace_analysis.png"
@@ -125,17 +143,33 @@ def main() -> None:
             f"near 0: {stats['det_a_zero']:2d}"
         )
 
-    # 4) تصویر مقایسه‌ای وضعیت‌های عادی / Type I / Type II
+    # ۴) تصویر مقایسه وضعیت‌های عادی، Type I و Type II
     snap_path = save_singularity_states_snapshot(cfg, workspace_data=ws_data)
-    print(f"[Snapshot] Saved -> {snap_path}")
+    print(f"\n[Snapshot] Saved -> {snap_path}")
 
-    # 5) تولید انیمیشن GIF
+    # ۵) مقایسه برنامه‌ریزی مسیر عاری از تکینگی A* با خط مستقیم (فقط برای پیش‌فرض مقاله)
+    if args.config == "paper":
+        path_img, straight_ev, planned_ev = save_path_planning_comparison(cfg, workspace_data=ws_data)
+        print(
+            f"[Path Planning] Straight danger pts={len(straight_ev.danger_indices)}, "
+            f"len={straight_ev.path_length:.2f}"
+        )
+        if planned_ev is not None:
+            print(
+                f"  A* safe path: free={planned_ev.is_singularity_free}, "
+                f"len={planned_ev.path_length:.2f}, "
+                f"min|det(A)|={planned_ev.min_det_a_margin:.3f}, "
+                f"max cond(J)={planned_ev.max_cond_j:.2f}"
+            )
+        print(f"  Saved -> {path_img}")
+
+    # ۶) تولید انیمیشن GIF حرکت ربات همراه با داشبورد تلمتری
     if not args.skip_gif:
         print("[Animation] Rendering GIF (outputs/simulation_animation.gif)...")
         gif_path = save_animation_gif(cfg, workspace_data=ws_data, num_frames=80, fps=20)
         print(f"[Animation] Saved -> {gif_path}")
 
-    # 6) باز کردن پنجره گرافیکی تعاملی
+    # ۷) باز کردن پنجره گرافیکی تعاملی (اسلایدرها، دکمه‌ها و کلیک برای IK)
     if not args.no_gui:
         print("\n[GUI] Launching interactive Matplotlib simulator window...")
         launch_interactive_simulator(cfg, workspace_data=ws_data)
