@@ -49,6 +49,7 @@ def compute_workspace(
     if res < 10:
         raise ValueError("resolution باید حداقل ۱۰ باشد.")
 
+    # محدوده جست‌وجوی دکارتی بر اساس اجتماع دو دایره بیرونی بازوی چپ و راست
     r_left_max = config.L1 + config.L2
     r_right_max = config.L3 + config.L4
     x_min = -r_left_max
@@ -63,6 +64,7 @@ def compute_workspace(
     wm_pts: dict[str, list[tuple[float, float]]] = {k: [] for k in WORKING_MODES}
     wm_signs: dict[str, list[int]] = {k: [] for k in WORKING_MODES}
 
+    # پیمایش شبکه دکارتی و فیلتر نقاط قابل دسترس از طریق IK در هر ۴ حالت کاری
     for y in ys:
         yf = float(y)
         for x in xs:
@@ -75,6 +77,7 @@ def compute_workspace(
                 any_valid = True
                 sa = analyze_singularity(sol, config)
                 wm_pts[mode_name].append((xf, yf))
+                # ذخیره علامت det(A) (+1، -1 یا 0) برای تفکیک نواحی موازی (Aspects)
                 sign_val = 0 if abs(sa.det_a_norm) <= config.singularity_tol else (1 if sa.det_a_norm > 0 else -1)
                 wm_signs[mode_name].append(sign_val)
             if any_valid:

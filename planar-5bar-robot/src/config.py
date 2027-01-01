@@ -97,7 +97,11 @@ class RobotConfig:
         return self._angle_in_range(theta2, self.theta2_min, self.theta2_max)
 
     def _angle_in_range(self, angle: float, low: float, high: float) -> bool:
-        """بررسی تعلق زاویه (با نرمال‌سازی به تناوب 2π) به بازه [low, high]."""
+        """بررسی تعلق زاویه (با نرمال‌سازی به تناوب 2π) به بازه [low, high].
+
+        اگر طول بازه مجاز حداقل 2π باشد تمام زوایا معتبرند؛ در غیر این صورت،
+        اختلاف زاویه از low به پیمانه 2π منتقل و با طول بازه مقایسه می‌شود.
+        """
         if high - low >= 2.0 * math.pi - self.geom_tol:
             return True
         shifted = (angle - low) % (2.0 * math.pi)

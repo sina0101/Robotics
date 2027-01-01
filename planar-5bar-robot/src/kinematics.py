@@ -168,6 +168,7 @@ def forward_kinematics(
     ):
         return None
 
+    # گام ۱: محاسبه موقعیت دو مفصل میانی C و D و فاصله مستقیم بین آن‌ها
     a = config.base_left
     b = config.base_right
     c = joint_c(t1, config)
@@ -177,26 +178,32 @@ def forward_kinematics(
     vy = d[1] - c[1]
     dist = math.hypot(vx, vy)
     if dist <= config.geom_tol:
+        # دو مرکز منطبق هستند؛ یا بی‌نهایت جواب وجود دارد یا هیچ جوابی نیست
         return None
 
+    # گام ۲: شرط وجود تقاطع دو دایره (C, L2) و (D, L4)
     l2, l4 = config.L2, config.L4
     if dist > l2 + l4 + config.geom_tol or dist < abs(l2 - l4) - config.geom_tol:
         return None
 
+    # گام ۳: تصویر نقطه تقاطع روی خط CD و ارتفاع عمود h بر اساس قضیه فیثاغورس
     proj = (l2 ** 2 - l4 ** 2 + dist ** 2) / (2.0 * dist)
     h_sq = l2 ** 2 - proj ** 2
     if h_sq < -config.geom_tol:
         return None
     h = math.sqrt(max(0.0, h_sq))
 
+    # بردار یکه در امتداد C -> D و بردار عمود چپ‌گرد (-uy, ux)
     ux, uy = vx / dist, vy / dist
     mx = c[0] + proj * ux
     my = c[1] + proj * uy
 
+    # انتخاب شاخه بالا/پایین تقاطع متناظر با حالت تجمیع (+1 یا -1)
     px = mx + assembly_mode * h * (-uy)
     py = my + assembly_mode * h * ux
     p = (px, py)
 
+    # گام ۴: استخراج زوایای لینک‌های پسیو و تشخیص حالت کاری (Mf1..Mf4)
     t3 = normalize_angle(math.atan2(py - c[1], px - c[0]))
     t4 = normalize_angle(math.atan2(py - d[1], px - d[0]))
     mode_name = _classify_working_mode(t1, t2, t3, t4)
@@ -253,13 +260,16 @@ def _solve_2r_leg(
     if r > l_proximal + l_distal + tol or r < abs(l_proximal - l_distal) - tol:
         return None
 
+    # محاسبه کسینوس زاویه بین بردار پایه->هدف و لینک اول با قانون کسینوس‌ها
     cos_alpha = (l_proximal ** 2 + r ** 2 - l_distal ** 2) / (2.0 * l_proximal * r)
     if cos_alpha < -1.0 - tol or cos_alpha > 1.0 + tol:
         return None
+    # محدود کردن خطای گردکرد عددی به بازه معتبر [-1, 1] پیش از فراخوانی acos
     cos_alpha = max(-1.0, min(1.0, cos_alpha))
 
     phi = math.atan2(ry, rx)
     alpha = math.acos(cos_alpha)
+    # علامت sigma=+1 مقدار sin(theta_dist - theta_prox) را مثبت و sigma=-1 منفی می‌کند
     theta_prox = normalize_angle(phi - sigma * alpha)
 
     elbow = (

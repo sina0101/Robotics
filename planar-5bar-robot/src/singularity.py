@@ -132,7 +132,12 @@ def matmul_2x2(m1: Matrix2x2, m2: Matrix2x2) -> Matrix2x2:
 
 
 def singular_values_2x2(m: Matrix2x2) -> tuple[float, float]:
-    """محاسبه تحلیلی مقادیر تکین (sigma_max, sigma_min) برای ماتریس ۲×۲."""
+    """محاسبه تحلیلی مقادیر تکین (sigma_max, sigma_min) برای ماتریس ۲×۲.
+
+    بر اساس مقادیر ویژه ماتریس M^T M:
+        sigma_max^2 + sigma_min^2 = ||M||_F^2 = s
+        sigma_max   * sigma_min   = |det(M)|
+    """
     a, b = m[0]
     c, d = m[1]
     s = a * a + b * b + c * c + d * d
@@ -196,10 +201,13 @@ def analyze_singularity(
     da = det_2x2(mat_a)
     db = det_2x2(mat_b)
 
+    # دترمینان‌های نرمال‌شده بی‌بعد در بازه [-1, 1] تا آستانه tol مستقل از مقیاس طول باشد:
+    # det(A) = L2*L4*sin(theta4-theta3) ، B11 = L1*L2*sin(theta3-theta1) ، B22 = L3*L4*sin(theta4-theta2)
     det_a_norm = math.sin(state.theta4 - state.theta3)
     b11_norm = math.sin(state.theta3 - state.theta1)
     b22_norm = math.sin(state.theta4 - state.theta2)
 
+    # تشخیص تکینگی موازی (داخلی) و سری (مرزی)
     parallel_sing = abs(det_a_norm) <= threshold
     left_serial = abs(b11_norm) <= threshold
     right_serial = abs(b22_norm) <= threshold
@@ -214,6 +222,7 @@ def analyze_singularity(
     else:
         serial_leg = "none"
 
+    # طبقه‌بندی سه‌گانه Gosselin & Angeles (1990)
     if parallel_sing and serial_sing:
         s_type = SingularityType.TYPE_III
     elif parallel_sing:
@@ -223,6 +232,7 @@ def analyze_singularity(
     else:
         s_type = SingularityType.NONE
 
+    # در صورت معکوس‌پذیر بودن A، ژاکوبین کلی مجری نهایی J = A^{-1} B محاسبه می‌شود
     inv_a = inv_2x2(mat_a, eps=1e-12)
     if inv_a is not None:
         mat_j = matmul_2x2(inv_a, mat_b)

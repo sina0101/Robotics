@@ -642,8 +642,10 @@ def launch_interactive_simulator(
         fig.canvas.draw_idle()
 
     def _on_click(event: Any) -> None:
+        # نادیده گرفتن کلیک‌های خارج از محور اصلی نمودار
         if event.inaxes is not ax or event.xdata is None or event.ydata is None:
             return
+        # توقف خودکار انیمیشن هنگام کلیک دستی تا تایمر مقدار جدید را بازنویسی نکند
         if state_holder["playing"]:
             state_holder["playing"] = False
             b_play.label.set_text("Play")
@@ -662,6 +664,7 @@ def launch_interactive_simulator(
         target_marker.set_offsets(np.array([[tx, ty]]))
         state_holder["mode"] = sol.assembly_mode
         b_mode.label.set_text(f"FK: {sol.assembly_mode:+d}")
+        # فعال‌سازی قفل updating تا تغییر مقادیر اسلایدرها باعث رسم تکراری نشود
         state_holder["updating"] = True
         try:
             s_t1.set_val(round(math.degrees(sol.theta1)))
