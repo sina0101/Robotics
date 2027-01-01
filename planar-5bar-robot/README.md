@@ -1,151 +1,58 @@
-# تحلیل سینماتیک، فضای کاری و تکینگی ربات موازی ۵ میله‌ای صفحه‌ای (Planar 5-Bar Linkage)
+# تحلیل سینماتیک، فضای کاری، تکینگی و برنامه‌ریزی مسیر ربات موازی ۵ میله‌ای صفحه‌ای (Planar 5-Bar Linkage)
 
-پروژه پایانی درس **اصول رباتیک** (مبتنی بر کتاب *Modern Robotics* نوشته Kevin M. Lynch و Frank C. Park) — دانشگاه فسا
+پروژه پایانی درس **اصول رباتیک** (مبتنی بر کتاب *Modern Robotics* نوشته Kevin M. Lynch و Frank C. Park) — **دانشگاه فسا**
 
 <p align="center">
   <img src="../Gemini_Generated_Image_5388fk5388fk5388.jpg" alt="شماتیک هندسی و مدل مفهومی سه‌بعدی ربات موازی ۵ میله‌ای صفحه‌ای (Planar 5-Bar Linkage)" width="780" />
 </p>
-<p align="center">
-  <em>شماتیک هندسی (چپ) و مدل مفهومی سه‌بعدی (راست) ربات موازی ۵ میله‌ای صفحه‌ای با دو موتور محرک پایه</em>
-</p>
 
 ---
 
-## معرفی پروژه
+## امکانات پیاده‌سازی‌شده
 
-در این پروژه، مکانیزم موازی حلقه-بسته **۵ میله‌ای صفحه‌ای (Planar 5-Bar Parallel Robot)** با دو مفصل محرک پایه تحلیل و شبیه‌سازی می‌شود. اهداف اصلی این مخزن عبارت‌اند از:
-
-1. استخراج معادلات بستار حلقه (Loop-Closure) و پیاده‌سازی **سینماتیک مستقیم (FK)** و **سینماتیک معکوس (IK)**.
-2. محاسبه و ترسیم **فضای کاری (Workspace)** پیوسته و محدود ربات در صفحه دو‌بعدی.
-3. استخراج ماتریس ژاکوبین ($J$)، شناسایی **نقاط تکینگی (Singularities)** مرزی و داخلی و نمایش گرافیکی آن‌ها در محیط شبیه‌سازی.
-
----
-
-## تقسیم کار اعضای گروه
-
-<table dir="rtl">
-  <thead>
-    <tr>
-      <th dir="rtl" align="right">عضو گروه</th>
-      <th dir="rtl" align="right">نقش و مسئولیت اصلی</th>
-      <th dir="rtl" align="right">شرح وظایف و خروجی‌ها</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td dir="rtl" align="right"><strong>سینا جعفری</strong></td>
-      <td dir="rtl" align="right">معماری کد، شبیه‌سازی و تحلیل تکینگی</td>
-      <td dir="rtl" align="right">
-        <ul dir="rtl">
-          <li>راه‌اندازی مخزن GitHub و مدیریت کامیت‌های تدریجی</li>
-          <li>پیاده‌سازی شبیه‌سازی گرافیکی و انیمیشن ربات (<code dir="ltr">simulator.py</code>، <code dir="ltr">main.py</code>)</li>
-          <li>استخراج ماتریس ژاکوبین، تشخیص نقاط تکینگی و نمایش بصری آن‌ها (<code dir="ltr">singularity.py</code>)</li>
-          <li>ضبط ویدیوی ۳ دقیقه‌ای عملکرد شبیه‌سازی</li>
-        </ul>
-      </td>
-    </tr>
-    <tr>
-      <td dir="rtl" align="right"><strong>عارف رستمی</strong></td>
-      <td dir="rtl" align="right">ریاضیات سینماتیک و الگوریتم فضای کاری</td>
-      <td dir="rtl" align="right">
-        <ul dir="rtl">
-          <li>استخراج معادلات Loop-Closure و پیاده‌سازی توابع FK و IK (<code dir="ltr">kinematics.py</code>)</li>
-          <li>پیاده‌سازی الگوریتم محاسبه و ترسیم فضای کاری پیوسته (<code dir="ltr">workspace.py</code>)</li>
-          <li>مستندسازی بخش ریاضیات، فلوچارت‌ها و نمودارها در گزارش نهایی</li>
-        </ul>
-      </td>
-    </tr>
-    <tr>
-      <td dir="rtl" align="right"><strong>ساره دبیری</strong></td>
-      <td dir="rtl" align="right">مقاله علمی، ارائه و تحلیل مفهومی</td>
-      <td dir="rtl" align="right">
-        <ul dir="rtl">
-          <li>مطالعه و خلاصه‌سازی مقاله <em>Singularity Analysis in Closed-Loop Mechanisms</em></li>
-          <li>آماده‌سازی فایل ارائه (اسلایدها) برای دفاع کلاسی</li>
-          <li>تدوین بخش مقدمه، تحلیل نتایج و تست نهایی کدها</li>
-        </ul>
-      </td>
-    </tr>
-  </tbody>
-</table>
+- **پیکربندی متمرکز ([src/config.py](src/config.py)):** کلاس `RobotConfig` با مقادیر پیش‌فرض مقاله مرجع (`L0=9, L1=8, L2=5, L3=5, L4=8`) و متد `RobotConfig.symmetric(...)` برای مدل متقارن شماتیک.
+- **سینماتیک مستقیم و معکوس ([src/kinematics.py](src/kinematics.py)):** معادلات بستار حلقه، FK در دو حالت تجمیع (`±1`) و IK در چهار حالت کاری (`Mf1` تا `Mf4`).
+- **تحلیل ژاکوبین و تکینگی ([src/singularity.py](src/singularity.py)):** ماتریس‌های `A` (`J_x`) و `B` (`-J_θ`)، عدد شرط تحلیلی، طبقه‌بندی `TYPE_I` / `TYPE_II` / `TYPE_III` و استخراج تحلیلی منحنی‌های تکینگی (شامل حالت خاص `L2 == L4`).
+- **فضای کاری و فضای مفصل ([src/workspace.py](src/workspace.py)):** رسم فضای کاری دکارتی، تفکیک `Mf1..Mf4` بر اساس علامت `det(A)`، نمودار فضای مفصل مطابق شکل‌های ۹ تا ۱۲ مقاله و خلاصه آماری جدول ۱.
+- **برنامه‌ریزی مسیر ایمن ([src/planner.py](src/planner.py)):** جست‌وجوی **A\*** درون یک ناحیه موازی واحد ($WA_{ij}$) با جریمه نزدیکی به تکینگی و هموارسازی مسیر.
+- **شبیه‌ساز گرافیکی تعاملی ([src/simulator.py](src/simulator.py)):** پنجره زنده Matplotlib با اسلایدرهای `θ1` و `θ2`، دکمه‌های تغییر حالت تجمیع/کاری، کلیک برای IK، تغییر رنگ هشدار و ذخیره `PNG` و `GIF`.
+- **تست‌های واحد ([tests/](tests/)):** ۱۰ تست خودکار شامل راستی‌آزمایی مستقیم با `modern_robotics.FKinSpace`.
 
 ---
 
-## فلوچارت معماری و جریان اجرای پروژه
+## خروجی‌های گرافیکی
 
-```mermaid
-flowchart TD
-    A(["شروع و تنظیم ابعاد ربات"]) --> B{"انتخاب نوع تحلیل"}
-
-    B -->|"سینماتیک مستقیم"| C["ورودی زوایای دو موتور"]
-    B -->|"سینماتیک معکوس"| D["ورودی مختصات نقطه هدف"]
-    B -->|"فضای کاری"| E["نمونه‌برداری از زوایای مفاصل"]
-
-    C --> F["محاسبه موقعیت تمام مفاصل"]
-    D --> F
-
-    E --> G["حذف نقاط غیرقابل دسترس"]
-    G --> H["رسم نمودار فضای کاری"]
-
-    F --> I["محاسبه ماتریس‌های ژاکوبین"]
-    I --> J{"بررسی شرط تکینگی"}
-
-    J -->|"نقطه تکین"| K["تغییر رنگ و هشدار تکینگی"]
-    J -->|"حالت عادی"| L["انیمیشن حرکت عادی ربات"]
-
-    H --> M(["ذخیره نمودارها و خروجی‌ها"])
-    K --> M
-    L --> M
-```
+| فایل | توضیح |
+| :--- | :--- |
+| [outputs/workspace_analysis.png](outputs/workspace_analysis.png) | فضای کاری کل + تفکیک ۴ حالت کاری و منحنی‌های تکینگی |
+| [outputs/joint_space_aspects.png](outputs/joint_space_aspects.png) | فضای مفصل و نواحی تعمیم‌یافته (شکل‌های ۹ تا ۱۲ مقاله) |
+| [outputs/simulation_snapshot.png](outputs/simulation_snapshot.png) | مقایسه هم‌زمان وضعیت عادی، Type I و Type II |
+| [outputs/path_planning_comparison.png](outputs/path_planning_comparison.png) | مقایسه مسیر مستقیم و مسیر ایمن A\* |
+| [outputs/simulation_animation.gif](outputs/simulation_animation.gif) | انیمیشن حرکت ربات با داشبورد تلمتری |
 
 ---
 
-## ساختار درختی فایل‌های مخزن (Directory Tree)
+## نصب، اجرا و تست
 
-```text
-planar-5bar-robot/
-├── README.md                 # مستندات داخلی پوشه پروژه
-├── .gitignore                # نادیده گرفتن فایل‌های موقت پایتون، محیط مجازی و تنظیمات IDE
-├── requirements.txt          # کتابخانه‌های مورد نیاز (numpy, matplotlib, modern-robotics)
-├── main.py                   # فایل اجرایی اصلی برای فراخوانی ماژول‌ها و نمایش دمو - [مسئول: سینا جعفری]
-├── src/                      # کدهای منبع اصلی پروژه
-│   ├── __init__.py           # تعریف پوشه src به عنوان پکیج استاندارد پایتون
-│   ├── config.py             # پارامترهای هندسی ربات (L0, L1, L2 و محدودیت مفاصل) - [مشترک]
-│   ├── kinematics.py         # توابع سینماتیک مستقیم (FK) و معکوس (IK) - [مسئول: عارف رستمی]
-│   ├── workspace.py          # محاسبه و رسم فضای کاری ربات - [مسئول: عارف رستمی]
-│   ├── singularity.py        # محاسبه ژاکوبین و تشخیص نقاط تکینگی - [مسئول: سینا جعفری]
-│   └── simulator.py          # شبیه‌ساز گرافیکی و انیمیشن حرکت ربات - [مسئول: سینا جعفری ]
-├── docs/                     # مستندات، گزارش نهایی (Report.pdf)، اسلاید ارائه و مقاله مرجع - [مسئول: ساره دبیری دبیری]
-│   └── .gitkeep
-└── outputs/                  # تصاویر و نمودارهای خروجی تولیدشده توسط کد
-    └── .gitkeep
-```
-
----
-
-## نحوه نصب و اجرا
-
-1. کلون کردن مخزن:
-```bash
-git clone https://github.com/sina0101/Robotics.git
-cd Robotics/planar-5bar-robot
-```
-
-2. ساخت و فعال‌سازی محیط مجازی (اختیاری ولی پیشنهادی):
-```bash
+```powershell
 python -m venv .venv
-# در ویندوز (PowerShell):
 .\.venv\Scripts\Activate.ps1
-# در لینوکس / مک:
-source .venv/bin/activate
-```
-
-3. نصب پیش‌نیازها:
-```bash
 pip install -r requirements.txt
+
+# اجرای کامل همراه با پنجره گرافیکی تعاملی
+python main.py
+
+# اجرای بدون پنجره و ذخیره خروجی‌ها در outputs/
+python main.py --no-gui
+
+# اجرا روی مدل متقارن شماتیک
+python main.py --config symmetric
+
+# اجرای سریع‌تر بدون تولید GIF
+python main.py --skip-gif
+
+# اجرای تست‌های واحد
+python -m unittest discover -s tests -v
 ```
 
-4. اجرای شبیه‌ساز:
-```bash
-python main.py
-```
+برای توضیحات کامل ریاضیات، گالری تصاویر و تقسیم کار گروه به [README اصلی مخزن](../README.md) مراجعه کنید.
